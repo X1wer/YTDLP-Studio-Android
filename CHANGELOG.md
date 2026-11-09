@@ -1,0 +1,23 @@
+# Változásnapló / Changelog
+
+## 0.1.0 – 2026-11-09
+
+Az első Android-kiadás. / First Android release.
+
+- A számítógépes YTDLP Studio 0.3.0 funkciói telefonra tervezve: videó, csak hang, csak felirat;
+  formátum és minőség; több nyelvű hangsávok; eredeti, automatikus és fordított feliratok
+  (kereséssel, típusszűrővel, beágyazással); vágás csúszkával, időmezőkkel és fejezetválasztóval;
+  lejátszási listák és csatornák; letöltési sor háttérszolgáltatással és értesítésekkel.
+- Megosztás fogadása: YouTube / böngésző → Megosztás → YTDLP Studio.
+- Mentés a Download/YTDLP Studio mappába (engedély nélkül) vagy választott mappába; ütközésmentes
+  nevek a videónak és a hozzá tartozó feliratoknak együtt.
+- yt-dlp-frissítés az alkalmazásból (Stable/Nightly) SHA-256-ellenőrzéssel (hivatalos
+  SHA2-256SUMS és GitHub-kivonat), próbafuttatással és visszaállítással; figyelmeztetés, ha a
+  telepített yt-dlp 45 napnál régebbi.
+- Korlátozás (429 / robotellenőrzés) esetén csak az érintett oldal letöltései várnak 15 percet,
+  majd egy automatikus újrapróbálás; érthető magyarázat, lenyitható technikai részletek.
+- Magyar és angol felület, nyelvváltás újraindítás nélkül; világos/sötét téma, dinamikus színek.
+- Csak Wi-Fi-n letöltés; részletes napló (másolható, megosztható); licencek az alkalmazásban.
+- A számítógépes változathoz képest javítva: a WebVTT-feliratok STYLE/REGION blokkjai vágáskor
+  megmaradnak; üres (a kijelölt szakaszban szöveget nem tartalmazó) feliratfájl nem kerül mentésre.
+- Licenc: GNU GPL v3 (a youtubedl-android futtatókörnyezet miatt).

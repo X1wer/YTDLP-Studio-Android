@@ -1,0 +1,40 @@
+YTDLP Studio for Android – third-party components
+==================================================
+
+YTDLP Studio for Android is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License version 3 (see gpl-3.0.txt). Source code:
+https://github.com/X1wer/YTDLP-Studio-Android
+
+The app contains no advertising, tracking or telemetry. Network access happens only for the
+links the user opens and, on request, the official GitHub release pages (yt-dlp updates and the
+app's own update check).
+
+1. yt-dlp – https://github.com/yt-dlp/yt-dlp
+   License: The Unlicense (yt-dlp-Unlicense.txt). Bundled by youtubedl-android; updates are
+   downloaded on request from the official GitHub releases and verified with SHA-256.
+
+2. youtubedl-android 0.18.1 – https://github.com/yausername/youtubedl-android
+   License: GNU GPL v3 (gpl-3.0.txt). Provides the Android builds of Python, FFmpeg and QuickJS.
+   Source code: the repository above (tag 0.18.1).
+
+3. FFmpeg (Termux build, shipped by youtubedl-android) – https://ffmpeg.org/
+   License: GNU GPL v3 (built with --enable-gpl --enable-version3) – gpl-3.0.txt.
+   Source code: https://ffmpeg.org/download.html; build recipe:
+   https://github.com/termux/termux-packages/tree/master/packages/ffmpeg and
+   https://github.com/yausername/youtubedl-android/blob/master/BUILD_FFMPEG.md
+
+4. Python (Termux build, shipped by youtubedl-android) – https://www.python.org/
+   License: PSF License Agreement (python-PSF.txt). Build recipe:
+   https://github.com/yausername/youtubedl-android/blob/master/BUILD_PYTHON.md
+
+5. QuickJS (shipped by youtubedl-android) – https://bellard.org/quickjs/
+   License: MIT (quickjs-MIT.txt). Used by yt-dlp for YouTube's JavaScript checks.
+
+6. Android Jetpack (AndroidX: AppCompat, Activity, Compose, Material 3, Lifecycle,
+   DocumentFile, Core), Kotlin standard library, kotlinx.coroutines, kotlinx.serialization,
+   Material Icons – License: Apache License 2.0 (apache-2.0.txt).
+
+7. Jackson Databind, Apache Commons IO and Commons Compress (dependencies of
+   youtubedl-android) – License: Apache License 2.0 (apache-2.0.txt).
+
+Only download content you have the right to. The app does not circumvent DRM.

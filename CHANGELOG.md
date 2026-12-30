@@ -1,5 +1,14 @@
 # Változásnapló / Changelog
 
+## 0.2.1 – 2026-12-30
+
+- **A letöltés kivárja a hálózatváltást** (pl. Wi-Fi → mobilnet) és a rövid netkimaradást: kb. két percig
+  egyre hosszabb szünetekkel próbálkozik újra, és onnan folytatja, ahol tartott. Eddig egy pillanatnyi
+  kiesés is leállította. A részletletöltés (vágás) kb. egy percig vár.
+- Várakozás közben „Újracsatlakozás” látszik; ha a net tartósan hiányzik, a hibaüzenet ezt mondja ki
+  („Nincs internetkapcsolat”) az eddigi „A művelet nem sikerült” helyett.
+- *Downloads now survive network switches and short outages, and report a missing connection clearly.*
+
 ## 0.2.0 – 2026-12-30
 
 - **Google Drive-fájlok**: bármilyen, linkkel megosztott fájl letölthető (nem csak videó), eredeti

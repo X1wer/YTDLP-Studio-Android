@@ -34,7 +34,7 @@ testvére: ugyanaz a tudás, érintőképernyőre tervezve. A felület **magyar 
   vagy PDF-fájlként. Videónál a minőségválasztás mellett az eredeti fájl is kérhető.
 - **Letöltési sor**: „Letöltés most” vagy „Sorba állítás”; haladás, sebesség, hátralévő idő,
   megszakítás, újrapróbálás, megnyitás, megosztás; a figyelmeztetések és hibák lenyithatók.
-  A letöltés a háttérben is folytatódik (értesítés mutatja).
+  A letöltés a háttérben is folytatódik (értesítés mutatja), és kivárja a rövid netkimaradást.
 - **Megosztás**: a YouTube-alkalmazásban vagy a böngészőben **Megosztás → YTDLP Studio**, és az
   elemzés azonnal indul.
 - **yt-dlp frissítése** az alkalmazásból (Stable vagy Nightly), SHA-256-ellenőrzéssel, próbafuttatással

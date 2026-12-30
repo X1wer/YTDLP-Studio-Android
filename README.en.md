@@ -34,7 +34,7 @@ interface is available in **English and Hungarian**.
   PDF files. For videos you can pick a quality or get the original file.
 - **Download queue**: “Download now” or “Add to queue”; progress, speed, time left, cancel, retry,
   open, share; warnings and errors expand inline. Downloads continue in the background (shown in a
-  notification).
+  notification) and wait out short connection losses.
 - **Share**: in the YouTube app or a browser tap **Share → YTDLP Studio** and analysis starts.
 - **yt-dlp updates** from inside the app (Stable or Nightly) with SHA-256 verification, a test run and
   rollback to the previous version.

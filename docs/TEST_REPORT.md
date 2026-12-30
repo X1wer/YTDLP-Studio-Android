@@ -91,6 +91,22 @@ nagy fájl figyelmeztető oldala, letöltési korlát oldala), mind sikeres.
 Nem tesztelt: valódi telefon; ékezetes nevű Drive-fájl élesben (csak egységteszt); jogosultság miatt elutasított
 fájl élesben (nem volt ilyen próbafájl); `resourcekey`-es régi link.
 
-Ismert korlát (a 0.1.0 óta): ha a hálózat a yt-dlp-s letöltés közben vált (pl. Wi-Fi → mobilnet), a yt-dlp várakozás nélkül
-próbálkozik újra ötször, és a letöltés „A művelet nem sikerült” hibával megáll; az „Újra” gomb megoldja. A Drive-fájlok saját
-letöltője ezt kivárja.
+Ismert korlát (0.1.0 és 0.2.0): hálózatváltáskor a yt-dlp-s letöltés „A művelet nem sikerült” hibával megáll; lásd a 6. pontot.
+
+## 6. Hálózatkiesés letöltés közben (0.2.1, 2026-12-30)
+
+Környezet: mint az 5. pontban; a kiesést repülőgép mód adta. 41 egységteszt, mind sikeres (2 új: a yt-dlp kettétört
+hibasorának olvasása, az újrapróbálás beállításai).
+
+| # | Teszt | Eredmény |
+|---|---|---|
+| 1 | Kiindulás: a kiadott 0.2.0, 23 s kiesés | ❌ 6 s-on belül „A művelet nem sikerült” (az 5 próbálkozás szünet nélkül elfogyott) |
+| 2 | Drive-videó 360p, 21 s kiesés | ✅ „Újracsatlakozás”, majd folytatás; a fájl mérete azonos a zavartalan letöltésével, hibátlanul dekódolható |
+| 3 | Részletletöltés (FFmpeg), 20 s kiesés | ✅ folytatja; a 23 s-os részlet hossza pontos, hibátlanul dekódolható |
+| 4 | Drive-fájl (499 MB), 40 s és több rövid kiesés | ✅ onnan folytatja, ahol tartott |
+| 5 | Megszakítás várakozás közben | ✅ azonnal leáll, nem marad félkész fájl |
+| 6 | Tartós netkimaradás | ✅ kb. két perc után „Nincs internetkapcsolat”; az „Újra” gomb elölről indítja |
+| 7 | Az aláírt (R8) 0.2.1 a 0.2.0-ra frissítve: mappa, majd Drive-videó 480p 20 s kieséssel | ✅ folytatja; a fájl mérete azonos a zavartalan letöltésével |
+
+Nem tesztelt: valódi telefon valódi Wi-Fi → mobilnet váltása; YouTube-letöltés kieséssel (ugyanaz a yt-dlp-letöltő); HLS-darabos
+letöltés. A link elemzése nem próbálkozik magától újra: ott az „Újra” gomb látszik.

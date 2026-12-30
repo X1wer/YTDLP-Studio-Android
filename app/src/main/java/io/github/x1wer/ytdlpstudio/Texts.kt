@@ -156,7 +156,7 @@ object Texts {
     fun stage(context: Context, p: Progress): String = when (p.stage) {
         Stage.QUEUED -> context.getString(R.string.status_queued)
         Stage.STARTING -> context.getString(R.string.status_starting)
-        Stage.DOWNLOADING -> context.getString(R.string.status_downloading) +
+        Stage.DOWNLOADING -> context.getString(if (p.reconnecting) R.string.status_reconnecting else R.string.status_downloading) +
             if (p.streams > 1) " (" + context.getString(R.string.status_stream, p.stream, p.streams) + ")" else ""
         Stage.SUBTITLES -> context.getString(R.string.status_subtitles)
         Stage.PROCESSING, Stage.FINISHING -> context.getString(

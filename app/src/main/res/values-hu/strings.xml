@@ -132,6 +132,7 @@
     <string name="status_queued">Várakozik</string>
     <string name="status_starting">Indítás…</string>
     <string name="status_downloading">Letöltés</string>
+    <string name="status_reconnecting">Újracsatlakozás</string>
     <string name="status_stream">%1$d/%2$d. sáv</string>
     <string name="status_subtitles">Feliratok letöltése…</string>
     <string name="status_done">Kész</string>
@@ -198,9 +199,9 @@
     <string name="err_format_t">A kért formátum nem érhető el</string>
     <string name="err_format_m">A kiválasztott minőség, formátum vagy hangsáv ennél a videónál nem létezik. Válassz más beállítást, vagy hagyd a minőséget „Legjobb elérhető” értéken.</string>
     <string name="err_no_internet_t">Nincs internetkapcsolat</string>
-    <string name="err_no_internet_m">A szerver neve nem oldható fel. Ellenőrizd az internetkapcsolatot.</string>
+    <string name="err_no_internet_m">Az alkalmazás nem éri el az internetet. Ha helyreállt a kapcsolat, koppints az Újra gombra.</string>
     <string name="err_connection_t">Megszakadt a kapcsolat</string>
-    <string name="err_connection_m">A hálózati kapcsolat megszakadt vagy túl lassú. Az újrapróbálás folytatja a letöltést.</string>
+    <string name="err_connection_m">A hálózati kapcsolat megszakadt vagy túl lassú. Ha helyreállt, koppints az Újra gombra.</string>
     <string name="err_ssl_t">Biztonságos kapcsolat hiba</string>
     <string name="err_ssl_m">A HTTPS-tanúsítvány nem ellenőrizhető. Ellenőrizd a telefon dátumát és idejét, illetve a VPN- vagy proxybeállításokat.</string>
     <string name="err_no_space_t">Betelt a tárhely</string>

@@ -317,4 +317,30 @@ class ErrorTest {
         assertEquals("Something odd happened", unknown.summary)
         assertTrue(Errors.isStaleSource("ERROR: unable to download video data: HTTP Error 403: Forbidden"))
     }
+
+    @Test
+    fun finalNetworkErrorIsReadFromTheSecondLine() {
+        // A yt-dlp valódi kimenete megszakadt hálózatnál; az „ERROR:” után \r áll, ezért két sorként érkezik.
+        val output = listOf(
+            "[download] Got error: [Errno 7] No address associated with hostname. Retrying (1/10)...",
+            "ERROR: ",
+            "[download] Got error: [Errno 7] No address associated with hostname. Giving up after 10 retries",
+        )
+        assertEquals(listOf("ERROR: [Errno 7] No address associated with hostname. Giving up after 10 retries"), output.mapNotNull(Errors::errorLine))
+        assertEquals(ErrorType.NO_INTERNET, Errors.explain(output.mapNotNull(Errors::errorLine).joinToString("\n")).type)
+        assertEquals(listOf(true, false, false), output.map(Errors::isRetryLine))
+        assertEquals(ErrorType.CONNECTION, Errors.explain("ERROR: [Errno 103] Software caused connection abort. Giving up after 10 retries").type)
+        assertEquals("ERROR: x", Errors.errorLine("ERROR: x"))
+        assertTrue(Errors.isRetryLine("[https @ 0x7f] Will reconnect at 123 in 3 second(s), error=Network is unreachable."))
+        assertEquals(null, Errors.errorLine("[download] Destination: ERROR: film.mp4"))
+    }
+
+    @Test
+    fun retriesWaitForTheNetwork() {
+        val args = Args.media(DownloadOptions(url = "https://example.com/v"), "/w", Args.Tools()) { true }
+        assertTrue(args.windowed(2).contains(listOf("--retry-sleep", "http:exp=1:20")))
+        assertFalse("--downloader-args" in args)
+        val clip = Args.media(DownloadOptions(url = "https://example.com/v", start = 1.0, end = 9.0), "/w", Args.Tools()) { true }
+        assertTrue(clip.windowed(2).contains(listOf("--downloader-args", Args.FFMPEG_RECONNECT)))
+    }
 }

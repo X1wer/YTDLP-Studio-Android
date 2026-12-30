@@ -166,7 +166,7 @@ class DownloadTask(
         val target = DriveClient.resolve(link, token)
         // A kész fájl a munkamappából másolódik a Letöltések közé: addig kétszer foglal helyet.
         return DriveClient.download(target, opts.fileFormat, opts.filenamePrefix, work, if (saver.sameStorage) 2 else 1, token) {
-            emit(it, force = false)
+            emit(it, force = it.reconnecting)
         }
     }
 
@@ -178,6 +178,7 @@ class DownloadTask(
         val tracker = ProgressTracker()
         val outputs = mutableListOf<File>()
         val errors = mutableListOf<String>()
+        var last = Progress(Stage.DOWNLOADING)
         val clipLength = if (opts.isClip) (opts.end ?: opts.duration)?.let { maxOf(0.5, it - (opts.start ?: 0.0)) } else null
         var lastLog = 0L
         val process = EngineProcess.start(command, paths.environment(), work)
@@ -185,6 +186,7 @@ class DownloadTask(
             p.forEachLine { line ->
                 when {
                     line.startsWith(Args.PROGRESS) -> tracker.onProgress(line.removePrefix(Args.PROGRESS))?.let {
+                        last = it
                         emit(it, force = false)
                         val now = System.currentTimeMillis()
                         if (now - lastLog > 5000) {
@@ -203,11 +205,21 @@ class DownloadTask(
                         AppLog.i("Finished: ${file.name}")
                     }
                     clipLength != null && ProgressTracker.isFfmpegStatus(line) ->
-                        ProgressTracker.ffmpegProgress(line, clipLength)?.let { emit(it, force = false) }
+                        ProgressTracker.ffmpegProgress(line, clipLength)?.let {
+                            // Az FFmpeg várakozás közben is kiírja az állapotát: amíg nem halad, marad az „Újracsatlakozás”.
+                            if (!last.reconnecting || it.percent != last.percent) {
+                                last = it
+                                emit(it, force = false)
+                            }
+                        }
                     line.startsWith("[download]") && "%" in line && " of " in line -> Unit
                     else -> {
-                        // Az FFmpeg saját HTTP-hibái (pl. 429) is számítanak a hiba okánál.
-                        if (line.startsWith("ERROR:") || (line.startsWith("[http") && "error" in line.lowercase())) errors += line
+                        Errors.errorLine(line)?.let { errors += it }
+                        if (Errors.isRetryLine(line)) {
+                            // Amíg a hálózatra vár, ne a legutóbbi sebesség látszódjon.
+                            last = last.copy(reconnecting = true, speed = null, eta = null)
+                            emit(last)
+                        }
                         AppLog.i(line)
                     }
                 }

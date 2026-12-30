@@ -25,7 +25,8 @@ import javax.net.ssl.SSLException
 object DriveClient {
     private const val MAX_REDIRECTS = 8
     private const val MAX_PAGE = 20_000_000
-    private const val MAX_STALLS = 4
+    /** Haladás nélküli próbálkozások száma; a szünetekkel együtt kb. két és fél perc. */
+    private const val MAX_STALLS = 10
     private val USER_AGENT = "YTDLPStudio-Android/${BuildConfig.VERSION_NAME}"
 
     /** Egy megnyitott, letöltésre kész válasz. */
@@ -224,20 +225,25 @@ object DriveClient {
                     if (stalls > MAX_STALLS) throw e.cause as IOException
                     if (total == null) done = 0
                     AppLog.i("Drive connection lost at $done bytes, retrying (${e.cause})")
-                    pause(token, 2000L * stalls)
+                    meter.waiting(done)
+                    pause(token, backoff(stalls))
                 } finally {
                     token.detach(remote.connection)
                     remote.connection.disconnect()
                 }
-                remote = reopen(link, format, remote, done, token) { stalls++ < MAX_STALLS }
+                remote = reopen(link, format, remote, done, token) { if (stalls++ < MAX_STALLS) backoff(stalls) else null }
+                meter.resumed(done)
             }
             val file = File(dir, name)
             if (!part.renameTo(file)) throw EngineException(ErrorType.SAVE_FAILED, "cannot rename ${part.name}")
             file
         }
 
-    /** Újracsatlakozás; amíg nincs hálózat, [again] szerint próbálkozik. */
-    private fun reopen(link: DriveLink, format: String, last: Remote, offset: Long, token: CancelToken, again: () -> Boolean): Remote {
+    /** Szünet az újrapróbálás előtt: 2, 4, 8, 16, majd 20 másodperc. */
+    private fun backoff(attempt: Int): Long = minOf(20_000L, 1000L shl attempt.coerceIn(1, 5))
+
+    /** Újracsatlakozás; amíg nincs hálózat, a [next] szerinti szünetekkel próbálkozik (null = feladja). */
+    private fun reopen(link: DriveLink, format: String, last: Remote, offset: Long, token: CancelToken, next: () -> Long?): Remote {
         while (true) {
             try {
                 if (offset == 0L) return open(link, format, token)
@@ -248,8 +254,7 @@ object DriveClient {
                 throw EngineException(ErrorType.CONNECTION, "resume refused: HTTP ${conn.responseCode} (${URL(url).host})")
             } catch (e: IOException) {
                 if (token.cancelled) throw CancelledException()
-                if (!again()) throw e
-                pause(token, 3000)
+                pause(token, next() ?: throw e)
             }
         }
     }
@@ -309,6 +314,17 @@ object DriveClient {
         private var lastBytes = 0L
         private var speed: Double? = null
 
+        fun waiting(done: Long) {
+            speed = null
+            onProgress(progress(done, null).copy(reconnecting = true))
+        }
+
+        /** Az állásidő ne számítson bele a sebességbe. */
+        fun resumed(done: Long) {
+            lastTime = System.nanoTime()
+            lastBytes = done
+        }
+
         fun update(done: Long) {
             val now = System.nanoTime()
             val seconds = (now - lastTime) / 1e9
@@ -319,14 +335,14 @@ object DriveClient {
             lastTime = now
             lastBytes = done
             val rate = speed?.takeIf { it > 0 }
-            onProgress(
-                Progress(
-                    stage = Stage.DOWNLOADING, stream = 1, streams = 1,
-                    percent = total?.takeIf { it > 0 }?.let { minOf(100.0, 100.0 * done / it) },
-                    speed = rate, eta = if (total != null && rate != null) (total - done) / rate else null,
-                    downloaded = done.toDouble(), total = total?.toDouble(),
-                ),
-            )
+            onProgress(progress(done, rate))
         }
+
+        private fun progress(done: Long, rate: Double?) = Progress(
+            stage = Stage.DOWNLOADING, stream = 1, streams = 1,
+            percent = total?.takeIf { it > 0 }?.let { minOf(100.0, 100.0 * done / it) },
+            speed = rate, eta = if (total != null && rate != null) (total - done) / rate else null,
+            downloaded = done.toDouble(), total = total?.toDouble(),
+        )
     }
 }

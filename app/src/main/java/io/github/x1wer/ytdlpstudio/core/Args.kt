@@ -21,15 +21,27 @@ object Args {
         "--sleep-requests", "0.75", "--sleep-interval", "3", "--max-sleep-interval", "8", "--sleep-subtitles", "3",
     )
 
+    /**
+     * Megszakadt hálózatnál (pl. Wi-Fi → mobilnet) 1, 2, 4, 8, 16, majd 20 másodpercenként próbálkozik
+     * újra, összesen kb. két percig. Szünet nélkül az összes próbálkozás egy pillanat alatt elfogyna.
+     */
+    val RETRIES = listOf(
+        "--retries", "10", "--fragment-retries", "10",
+        "--retry-sleep", "http:exp=1:20", "--retry-sleep", "fragment:exp=1:20",
+    )
+
+    /** Részlet letöltésekor az FFmpeg tölt: ugyanez az ő kapcsolóival (1, 3, 7, 15, 31 s szünetek). */
+    const val FFMPEG_RECONNECT = "ffmpeg_i:-reconnect 1 -reconnect_streamed 1 -reconnect_on_network_error 1 -reconnect_delay_max 60"
+
     /** Az eszközök helye a telefonon (FFmpeg, QuickJS, gyorsítótár). */
     data class Tools(val ffmpeg: String? = null, val quickJs: String? = null, val cacheDir: String? = null)
 
     fun base(tools: Tools): List<String> {
-        val args = mutableListOf(
+        val fixed = listOf(
             "--ignore-config", "--encoding", "utf-8", "--newline", "--no-mtime", "--no-colors",
-            "--windows-filenames", "--trim-filenames", "180", "--retries", "5",
-            "--fragment-retries", "10", "--socket-timeout", "30",
-        )
+            "--windows-filenames", "--trim-filenames", "180", "--socket-timeout", "30",
+        ) + RETRIES
+        val args = fixed.toMutableList()
         tools.ffmpeg?.let { args += listOf("--ffmpeg-location", it) }
         tools.quickJs?.let { args += listOf("--js-runtimes", "quickjs:$it") }
         args += if (tools.cacheDir != null) listOf("--cache-dir", tools.cacheDir) else listOf("--no-cache-dir")
@@ -138,7 +150,7 @@ object Args {
             "--no-write-subs", "--no-write-auto-subs",
         )
         if (opts.isClip) {
-            args += listOf("--download-sections", section(opts))
+            args += listOf("--download-sections", section(opts), "--downloader-args", FFMPEG_RECONNECT)
             if (opts.accurateCut) args += "--force-keyframes-at-cuts"
         }
         if (opts.embedMetadata) args += "--embed-metadata"

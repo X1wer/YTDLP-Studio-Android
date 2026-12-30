@@ -38,6 +38,8 @@ data class Progress(
     val eta: Double? = null,
     val downloaded: Double? = null,
     val total: Double? = null,
+    /** Megszakadt a kapcsolat: a letöltés szünetel, és magától újrapróbálkozik. */
+    val reconnecting: Boolean = false,
 )
 
 /** A yt-dlp sablonos haladássorainak (lásd [Args]) feldolgozása. */

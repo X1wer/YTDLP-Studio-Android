@@ -69,9 +69,9 @@ object Errors {
         "HTTP Error 5\\d\\d" to ErrorType.SERVER,
         "Requested format is not available|No video formats found" to ErrorType.FORMAT_UNAVAILABLE,
         "getaddrinfo failed|Name or service not known|No address associated|Failed to resolve|" +
-            "Temporary failure in name resolution|nodename nor servname|Network is unreachable" to ErrorType.NO_INTERNET,
+            "Temporary failure in name resolution|nodename nor servname|Network is unreachable|Errno 101\\b" to ErrorType.NO_INTERNET,
         "timed out|Read timed out|Connection reset|RemoteDisconnected|IncompleteRead|" +
-            "ConnectionResetError|Connection aborted|Connection refused" to ErrorType.CONNECTION,
+            "ConnectionResetError|Connection aborted|Connection refused|Software caused connection abort" to ErrorType.CONNECTION,
         "CERTIFICATE_VERIFY_FAILED|SSLError|\\[SSL" to ErrorType.SSL,
         "No space left on device|Errno 28|There is not enough space" to ErrorType.NO_SPACE,
         "Permission denied|Errno 13|Access is denied" to ErrorType.PERMISSION,
@@ -81,6 +81,23 @@ object Errors {
     ).map { (pattern, type) -> Regex(pattern, RegexOption.IGNORE_CASE) to type }
 
     private val PREFIX = Regex("""^ERROR:\s*(\[[^]]+]\s*)?([\w-]+:\s*)?""")
+
+    private const val GOT_ERROR = "[download] Got error: "
+
+    /** A yt-dlp vagy az FFmpeg újracsatlakozik (a letöltés közben áll). */
+    fun isRetryLine(line: String): Boolean = (line.startsWith(GOT_ERROR) && "Retrying" in line) || "Will reconnect at" in line
+
+    /**
+     * A yt-dlp kimenetének hibasora, vagy null. A végső hálózati hibát „ERROR: \r[download] Got error: …
+     * Giving up after N retries” alakban írja; a \r miatt ez két sorként érkezik, és az első üres.
+     */
+    fun errorLine(line: String): String? = when {
+        line.startsWith("ERROR:") -> line.takeIf { it.removePrefix("ERROR:").isNotBlank() }
+        line.startsWith(GOT_ERROR) && "Giving up" in line -> "ERROR: " + line.removePrefix(GOT_ERROR)
+        // Az FFmpeg saját HTTP-hibái (pl. 429) is számítanak a hiba okánál.
+        line.startsWith("[http") && "error" in line.lowercase() -> line
+        else -> null
+    }
 
     fun explain(technical: String?): Explained {
         val text = technical.orEmpty()

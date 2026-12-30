@@ -38,6 +38,10 @@ enum class ErrorType(val retryable: Boolean = true, val kind: ErrorKind = ErrorK
     NO_CUES_IN_CLIP(false),
     ENGINE_UNAVAILABLE(false),
     SAVE_FAILED,
+    /** A Drive-fájl nincs a link birtokosaival megosztva, nem tölthető le, vagy már nem létezik. */
+    DRIVE_NO_ACCESS,
+    DRIVE_QUOTA,
+    DRIVE_EMPTY(false),
     UNKNOWN,
     ;
 

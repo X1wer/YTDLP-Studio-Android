@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
+import android.webkit.MimeTypeMap
 import androidx.documentfile.provider.DocumentFile
 import io.github.x1wer.ytdlpstudio.core.ErrorType
 import io.github.x1wer.ytdlpstudio.core.Finalize
@@ -22,6 +23,14 @@ class Saver(private val context: Context, private val treeUri: Uri?) {
     companion object {
         const val FOLDER = "YTDLP Studio"
     }
+
+    /** A mentés helye a telefon belső tárhelyén van (a munkamappával közös a szabad hely). */
+    val sameStorage: Boolean get() = treeUri == null
+
+    /** A videó-, hang- és feliratfájlok saját típusa, egyébként a rendszeré a kiterjesztés szerint. */
+    private fun mimeOf(name: String): String = Finalize.mimeOf(name).takeIf { it != Finalize.UNKNOWN_MIME }
+        ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase())
+        ?: Finalize.UNKNOWN_MIME
 
     fun locationLabel(subfolder: String): String {
         val tree = treeUri?.let { DocumentFile.fromTreeUri(context, it) }
@@ -53,7 +62,7 @@ class Saver(private val context: Context, private val treeUri: Uri?) {
     }
 
     private fun saveToTree(dir: DocumentFile, file: File, name: String): SavedFile {
-        val mime = Finalize.mimeOf(name)
+        val mime = mimeOf(name)
         val doc = dir.createFile(mime, name) ?: throw EngineException(ErrorType.SAVE_FAILED, "cannot create $name")
         try {
             copy(file, doc.uri)
@@ -78,7 +87,7 @@ class Saver(private val context: Context, private val treeUri: Uri?) {
     }
 
     private fun saveToDownloads(file: File, name: String, subfolder: String): SavedFile {
-        val mime = Finalize.mimeOf(name)
+        val mime = mimeOf(name)
         val resolver = context.contentResolver
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)

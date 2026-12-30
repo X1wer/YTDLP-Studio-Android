@@ -66,3 +66,31 @@ A kiadási build lint-ellenőrzése (`lintVitalRelease`) hiba nélkül lefut.
   számítógépes változatban.
 - Lejátszási lista élesben (csak egységteszt), egyéni mentési mappa (SAF), „csak Wi-Fi-n” mód,
   értesítések megjelenése, valódi telefon (csak x86_64 emulátor), Android 10–12.
+
+## 5. Google Drive-fájlok (0.2.0, 2026-12-30)
+
+Környezet: Android 17 (API 37) emulátor, x86_64, ablak nélkül; yt-dlp 2026.10.26; debug build. Az egységtesztek
+száma 39 (az új DriveTest 11 teszttel: linkfajták, letöltési címek, megbízható kiszolgálók, fájlnevek, mappalista,
+nagy fájl figyelmeztető oldala, letöltési korlát oldala), mind sikeres.
+
+| # | Teszt | Eredmény |
+|---|---|---|
+| 1 | Kiindulás: a kiadott 0.1.0 egy Drive-on lévő szövegfájllal | ❌ „HTTP Error 400” – a yt-dlp a Drive-ról csak videót és hangot kezel; a Drive-videó működött |
+| 2 | Szövegfájl és PPTX letöltése | ✅ a tartalom megegyezik a számítógépen letöltöttel (SHA-256), a rendszer a helyes fájltípust kapja |
+| 3 | Google-dokumentum DOCX-ben és PDF-ben; Google-táblázat XLSX-ben; Google-diasor PPTX-ben | ✅ ép fájlok, az eredeti címmel |
+| 4 | Mappa (16 elem): lista, letöltés almappába, almappák megnyitása, Vissza gomb | ✅ 7 fájl a `gdown` almappában |
+| 5 | `open?id=` link | ✅ a valódi célja (dokumentum) nyílik meg |
+| 6 | Nem létező vagy nem elérhető fájl | ✅ „A Drive-fájl nem érhető el” magyarázattal |
+| 7 | 499 MB-os fájl: haladás, repülőgép mód közben, majd vissza | ✅ onnan folytatja, ahol megszakadt; megszakításkor nem marad félkész fájl |
+| 8 | 86,6 MB-os videó „Eredeti” módban, közben két hálózatszakadás | ✅ a kész fájl SHA-256-ja megegyezik a számítógépen letöltöttével |
+| 9 | Drive-videó a megszokott módon (360p, MP4) | ✅ |
+| 10 | Angol felület, sötét téma | ✅ |
+| 11 | A kiadott, aláírt (R8) 0.2.0 a 0.1.0-ra frissítve: mappa, dokumentum, Drive-videó | ✅ a beállítások megmaradnak; a videó első letöltése egy hálózatváltás miatt megszakadt (lásd lent), újrapróbálva sikeres |
+| 12 | Google letöltési korlát alatt álló videó (élesben) | ✅ „Eredeti” módban érthető üzenet; „Videó” módban a yt-dlp-vel letölthető |
+
+Nem tesztelt: valódi telefon; ékezetes nevű Drive-fájl élesben (csak egységteszt); jogosultság miatt elutasított
+fájl élesben (nem volt ilyen próbafájl); `resourcekey`-es régi link.
+
+Ismert korlát (a 0.1.0 óta): ha a hálózat a yt-dlp-s letöltés közben vált (pl. Wi-Fi → mobilnet), a yt-dlp várakozás nélkül
+próbálkozik újra ötször, és a letöltés „A művelet nem sikerült” hibával megáll; az „Újra” gomb megoldja. A Drive-fájlok saját
+letöltője ezt kivárja.

@@ -1,6 +1,10 @@
 package io.github.x1wer.ytdlpstudio.engine
 
 import io.github.x1wer.ytdlpstudio.core.Args
+import io.github.x1wer.ytdlpstudio.core.Drive
+import io.github.x1wer.ytdlpstudio.core.DriveFileInfo
+import io.github.x1wer.ytdlpstudio.core.DriveKind
+import io.github.x1wer.ytdlpstudio.core.DriveLink
 import io.github.x1wer.ytdlpstudio.core.ErrorType
 import io.github.x1wer.ytdlpstudio.core.Errors
 import io.github.x1wer.ytdlpstudio.core.PlaylistInfo
@@ -15,6 +19,7 @@ import java.io.File
 sealed interface Analysis {
     data class Video(val info: VideoInfo) : Analysis
     data class Playlist(val info: PlaylistInfo) : Analysis
+    data class DriveFile(val info: DriveFileInfo) : Analysis
 }
 
 /** Videó vagy lejátszási lista elemzése (`yt-dlp --dump-single-json`). */
@@ -25,6 +30,7 @@ object Analyzer {
 
     fun analyze(url: String, paths: EnginePaths, token: CancelToken, allowPlaylist: Boolean = true, depth: Int = 0): Analysis {
         token.check()
+        if (depth == 0) Drive.parse(url)?.let { return drive(it, paths, token) }
         val command = paths.ytdlpCommand() + Args.metadata(url, paths.tools(), allowPlaylist)
         AppLog.i("Analyse: $url")
         val process = EngineProcess.start(command, paths.environment(), paths.cache, mergeStderr = false)
@@ -58,6 +64,35 @@ object Analyzer {
             return Analysis.Playlist(playlist)
         }
         return video(data, url, paths)
+    }
+
+    /**
+     * Google Drive: a mappa listaként, a videó és a hang a yt-dlp-vel (minőségválasztás), minden más
+     * fájl közvetlenül. Ha a yt-dlp egy videóval nem boldogul, az eredeti fájl attól még letölthető.
+     */
+    private fun drive(link: DriveLink, paths: EnginePaths, token: CancelToken): Analysis {
+        AppLog.i("Analyse (Google Drive): ${link.kind}")
+        val target = DriveClient.resolve(link, token)
+        if (target.kind == DriveKind.FOLDER) return Analysis.Playlist(DriveClient.folder(target, token))
+        val file = try {
+            DriveClient.probe(target, token)
+        } catch (e: EngineException) {
+            // Letöltési korlátnál a videó a lejátszó adataiból a yt-dlp-vel még elérhető lehet.
+            if (target.kind != DriveKind.FILE || e.explained.type !in setOf(ErrorType.DRIVE_NO_ACCESS, ErrorType.DRIVE_QUOTA)) throw e
+            return try {
+                analyze(Drive.pageUrl(target), paths, token, allowPlaylist = false, depth = 1)
+            } catch (_: EngineException) {
+                throw e
+            }
+        }
+        if (target.kind == DriveKind.FILE && Drive.isMedia(file.mime, file.name)) {
+            try {
+                return analyze(file.url, paths, token, allowPlaylist = false, depth = 1)
+            } catch (e: EngineException) {
+                AppLog.i("yt-dlp cannot read this Drive video (${e.explained.type}), offering the original file")
+            }
+        }
+        return Analysis.DriveFile(file)
     }
 
     private fun video(data: JsonObject, url: String, paths: EnginePaths): Analysis.Video {

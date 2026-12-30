@@ -23,7 +23,7 @@ object Estimate {
 
     fun size(info: VideoInfo, opts: DownloadOptions): Double? {
         val duration = info.duration
-        if (info.formats.isEmpty() || duration == null || duration <= 0 || opts.mode == Mode.SUBTITLES) return null
+        if (info.formats.isEmpty() || duration == null || duration <= 0 || opts.mode == Mode.SUBTITLES || opts.mode == Mode.FILE) return null
         val span = if (opts.isClip) maxOf(0.0, (opts.end ?: duration) - (opts.start ?: 0.0)) else duration
         val fraction = span / duration
 

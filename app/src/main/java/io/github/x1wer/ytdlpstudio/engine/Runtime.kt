@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.first
 import java.io.File
 import java.io.InputStream
 import java.io.InputStreamReader
+import java.net.HttpURLConnection
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference
 
@@ -100,15 +101,18 @@ object YtRuntime {
     }
 }
 
-/** Megszakítás: jelző + az éppen futó folyamat leállítása. */
+/** Megszakítás: jelző + az éppen futó folyamat leállítása vagy a hálózati kapcsolat bontása. */
 class CancelToken {
     @Volatile var cancelled = false
         private set
     private val current = AtomicReference<EngineProcess?>(null)
+    private val connection = AtomicReference<HttpURLConnection?>(null)
 
     fun cancel() {
         cancelled = true
         current.get()?.kill()
+        // A kapcsolat bontása hálózati művelet, a fő szálon nem megengedett.
+        connection.get()?.let { conn -> Thread { runCatching { conn.disconnect() } }.start() }
     }
 
     fun check() {
@@ -122,6 +126,15 @@ class CancelToken {
 
     internal fun detach(process: EngineProcess) {
         current.compareAndSet(process, null)
+    }
+
+    internal fun attach(conn: HttpURLConnection) {
+        connection.set(conn)
+        check()
+    }
+
+    internal fun detach(conn: HttpURLConnection) {
+        connection.compareAndSet(conn, null)
     }
 }
 
@@ -221,7 +234,7 @@ class EngineProcess private constructor(private val process: Process, private va
     }
 }
 
-private fun InputStream.readBytesLimited(limit: Int): ByteArray {
+internal fun InputStream.readBytesLimited(limit: Int): ByteArray {
     val out = java.io.ByteArrayOutputStream()
     val buf = ByteArray(65536)
     while (true) {

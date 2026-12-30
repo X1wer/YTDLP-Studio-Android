@@ -11,11 +11,14 @@ import io.github.x1wer.ytdlpstudio.SettingsState
 import io.github.x1wer.ytdlpstudio.Texts
 import io.github.x1wer.ytdlpstudio.YtsApp
 import io.github.x1wer.ytdlpstudio.core.DownloadOptions
+import io.github.x1wer.ytdlpstudio.core.Drive
+import io.github.x1wer.ytdlpstudio.core.DriveFileInfo
 import io.github.x1wer.ytdlpstudio.core.ErrorType
 import io.github.x1wer.ytdlpstudio.core.Explained
 import io.github.x1wer.ytdlpstudio.core.Finalize
 import io.github.x1wer.ytdlpstudio.core.Langs
 import io.github.x1wer.ytdlpstudio.core.Mode
+import io.github.x1wer.ytdlpstudio.core.PlaylistEntry
 import io.github.x1wer.ytdlpstudio.core.PlaylistInfo
 import io.github.x1wer.ytdlpstudio.core.TimeFmt
 import io.github.x1wer.ytdlpstudio.core.Urls
@@ -47,6 +50,7 @@ sealed interface AnalysisState {
     data class Failed(val url: String, val error: Explained, val details: String) : AnalysisState
     data class VideoReady(val info: VideoInfo) : AnalysisState
     data class PlaylistReady(val info: PlaylistInfo) : AnalysisState
+    data class FileReady(val info: DriveFileInfo) : AnalysisState
 }
 
 /** A videó letöltési űrlapja (a kijelölések kulcsai az elemzésből származnak). */
@@ -115,6 +119,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val form: StateFlow<VideoForm> = _form
     private val _playlist = MutableStateFlow(PlaylistForm())
     val playlist: StateFlow<PlaylistForm> = _playlist
+    /** A megnyitott Drive-almappa szülőmappái a kijelölésükkel (a Vissza gombhoz). */
+    private val _parents = MutableStateFlow<List<Pair<PlaylistInfo, PlaylistForm>>>(emptyList())
+    val parents: StateFlow<List<Pair<PlaylistInfo, PlaylistForm>>> = _parents
+    /** Google-dokumentum kiválasztott exportformátuma. */
+    val fileFormat = MutableStateFlow("")
     private val _update = MutableStateFlow(UpdateUi())
     val update: StateFlow<UpdateUi> = _update
 
@@ -157,6 +166,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun analyze(target: String = url.value, allowPlaylist: Boolean = true) {
         val link = Urls.extract(target)
         url.value = link
+        _parents.value = emptyList()
         try {
             Urls.validate(link)
         } catch (e: ValidationException) {
@@ -180,11 +190,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         val s = settings.value
                         _playlist.value = PlaylistForm(
                             selected = result.info.entries.filter { it.available }.map { it.index }.toSet(),
-                            mode = if (s.mode == Mode.SUBTITLES) Mode.VIDEO else s.mode,
+                            mode = if (result.info.drive) Mode.FILE else if (s.mode == Mode.SUBTITLES) Mode.VIDEO else s.mode,
                             container = s.container, quality = s.quality, audioFormat = s.audioFormat,
-                            audioQuality = s.audioQuality, subfolder = s.playlistSubfolder, numbering = s.playlistNumbering,
+                            audioQuality = s.audioQuality, subfolder = s.playlistSubfolder, numbering = s.playlistNumbering && !result.info.drive,
                         )
                         _analysis.value = AnalysisState.PlaylistReady(result.info)
+                    }
+                    is Analysis.DriveFile -> {
+                        fileFormat.value = result.info.kind.exports.firstOrNull().orEmpty()
+                        _analysis.value = AnalysisState.FileReady(result.info)
                     }
                 }
             } catch (_: CancelledException) {
@@ -202,13 +216,32 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun openFolder(entry: PlaylistEntry) {
+        val current = (_analysis.value as? AnalysisState.PlaylistReady)?.info ?: return
+        val stack = _parents.value + (current to _playlist.value)
+        analyze(entry.url)
+        _parents.value = stack
+    }
+
+    /** Vissza a szülőmappába, újabb lekérés nélkül. */
+    fun closeFolder() {
+        val (info, form) = _parents.value.lastOrNull() ?: return
+        token?.cancel()
+        url.value = info.url
+        _playlist.value = form
+        _analysis.value = AnalysisState.PlaylistReady(info)
+        _parents.update { it.dropLast(1) }
+    }
+
     fun cancelAnalysis() {
+        if (_parents.value.isNotEmpty()) return closeFolder()
         token?.cancel()
         _analysis.value = AnalysisState.Idle
     }
 
     fun clear() {
         token?.cancel()
+        _parents.value = emptyList()
         url.value = ""
         _analysis.value = AnalysisState.Idle
     }
@@ -239,14 +272,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun buildOptions(info: VideoInfo, f: VideoForm): Result<DownloadOptions> = runCatching {
         val tracks = info.audioTracks.filter { it.key in f.audioKeys }
         val subs = info.subtitles.filter { it.key in f.subtitleKeys }
-        val start = if (f.trim && !info.isLive) TimeFmt.parse(f.startText) else null
-        val end = if (f.trim && !info.isLive) TimeFmt.parse(f.endText) else null
+        val trim = f.trim && !info.isLive && f.mode != Mode.FILE
+        val start = if (trim) TimeFmt.parse(f.startText) else null
+        val end = if (trim) TimeFmt.parse(f.endText) else null
         val opts = DownloadOptions(
-            url = info.webpageUrl.ifEmpty { info.url },
+            url = if (f.mode == Mode.FILE) info.url else info.webpageUrl.ifEmpty { info.url },
             mode = f.mode, container = f.container, quality = f.quality, videoCodec = f.videoCodec,
             audioFormat = f.audioFormat, audioQuality = f.audioQuality,
             audioSelectors = tracks.map { it.selector }, audioLanguages = tracks.map { it.language },
-            subtitles = if (f.mode == Mode.AUDIO) emptyList() else subs,
+            subtitles = if (f.mode == Mode.AUDIO || f.mode == Mode.FILE) emptyList() else subs,
             subtitleFormat = f.subtitleFormat, embedSubtitles = f.embedSubtitles && f.mode == Mode.VIDEO,
             embedThumbnail = f.embedThumbnail, embedMetadata = f.embedMetadata, embedChapters = f.embedMetadata,
             start = start?.takeIf { it > 0 || end != null }, end = end?.takeIf { info.duration == null || it < info.duration },
@@ -266,13 +300,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         yts.settings.update {
-            it.copy(mode = f.mode, container = f.container, quality = f.quality, videoCodec = f.videoCodec,
+            it.copy(mode = if (f.mode == Mode.FILE) it.mode else f.mode, container = f.container, quality = f.quality, videoCodec = f.videoCodec,
                 audioFormat = f.audioFormat, audioQuality = f.audioQuality, subtitleFormat = f.subtitleFormat,
                 embedSubtitles = f.embedSubtitles, embedThumbnail = f.embedThumbnail, embedMetadata = f.embedMetadata,
                 accurateCut = f.accurateCut)
         }
         val job = Job(UUID.randomUUID().toString(), state.info.title.ifEmpty { state.info.url }, opts)
         queue.add(listOf(job), startNow = now)
+        toast(str(if (now) R.string.started_download else R.string.added_to_queue), openQueue = true)
+    }
+
+    fun downloadFile(info: DriveFileInfo, now: Boolean) {
+        val format = fileFormat.value
+        val name = info.nameFor(format)
+        val opts = DownloadOptions(url = info.url, mode = Mode.FILE, fileFormat = format, title = name)
+        queue.add(listOf(Job(UUID.randomUUID().toString(), name, opts)), startNow = now)
         toast(str(if (now) R.string.started_download else R.string.added_to_queue), openQueue = true)
     }
 
@@ -284,12 +326,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         val s = settings.value
-        val folder = if (f.subfolder) Finalize.safeFolder(info.title, str(R.string.playlist_default_name)) else ""
+        val folder = if (f.subfolder) Finalize.safeFolder(info.title, str(if (info.drive) R.string.drive_folder_default else R.string.playlist_default_name)) else ""
         val width = maxOf(2, entries.maxOf { it.index }.toString().length)
         val subLangs = if (f.subtitles && f.mode == Mode.VIDEO) Langs.parseList(s.subLangs) else emptyList()
         val jobs = entries.map { e ->
+            // Drive-mappában a dokumentum, kép stb. videó- vagy hangmódban is eredetiben jön.
+            val mode = if (info.drive && !Drive.isMedia("", e.title)) Mode.FILE else f.mode
             val opts = DownloadOptions(
-                url = e.url, mode = f.mode, container = f.container, quality = f.quality,
+                url = e.url, mode = mode, container = f.container, quality = f.quality,
                 audioFormat = f.audioFormat, audioQuality = f.audioQuality, subLangs = subLangs,
                 subtitleFormat = s.subtitleFormat, embedSubtitles = s.embedSubtitles && subLangs.isNotEmpty(),
                 embedThumbnail = s.embedThumbnail, embedMetadata = s.embedMetadata, embedChapters = s.embedMetadata,
@@ -298,7 +342,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             )
             Job(UUID.randomUUID().toString(), e.title, opts)
         }
-        yts.settings.update { it.copy(playlistSubfolder = f.subfolder, playlistNumbering = f.numbering) }
+        if (!info.drive) yts.settings.update { it.copy(playlistSubfolder = f.subfolder, playlistNumbering = f.numbering) }
         queue.add(jobs, startNow = now)
         toast(str(if (now) R.string.started_download else R.string.added_to_queue), openQueue = true)
     }

@@ -20,7 +20,7 @@
     <string name="copied">Kimásolva</string>
 
     <!-- Letöltés képernyő -->
-    <string name="url_label">Videó vagy lejátszási lista linkje</string>
+    <string name="url_label">Videó, lista vagy Drive-fájl linkje</string>
     <string name="action_paste">Beillesztés</string>
     <string name="action_clear">Törlés</string>
     <string name="action_analyze">Elemzés</string>
@@ -28,7 +28,7 @@
     <string name="clipboard_empty">A vágólapon nincs link.</string>
     <string name="engine_preparing">A yt-dlp előkészítése (csak az első indításkor)…</string>
     <string name="analyzing">Elemzés…</string>
-    <string name="analyzing_detail">Cím, minőségek, hangsávok és feliratok lekérése.</string>
+    <string name="analyzing_detail">A cím és a letölthető formátumok lekérése.</string>
     <string name="ytdlp_outdated_title">A yt-dlp %1$d napos</string>
     <string name="ytdlp_outdated_text">A YouTube gyakran változik, egy régi yt-dlp hibázhat. Frissíted most?</string>
     <string name="action_update_ytdlp">yt-dlp frissítése</string>
@@ -316,4 +316,31 @@
     <string name="err_no_cues_m">A kijelölt feliratokban nincs szöveg a választott szakaszban. Válassz hosszabb szakaszt, vagy töltsd le a teljes videó feliratát.</string>
     <string name="cooldown_title_site">Szünet: a(z) %1$s korlátoz</string>
     <string name="cooldown_text_site">A(z) %1$s túl sok kérést kapott erről a hálózatról. Az oldal letöltései kis ideig várnak, majd maguktól folytatódnak; más oldalakat ez nem érint.</string>
+
+    <!-- Google Drive -->
+    <string name="mode_file_short">Eredeti</string>
+    <string name="mode_file_hint">A feltöltött fájl változatlanul, átalakítás nélkül.</string>
+    <string name="drive_document">Google-dokumentum</string>
+    <string name="drive_spreadsheet">Google-táblázat</string>
+    <string name="drive_presentation">Google-diasor</string>
+    <string name="drive_export_office">%1$s (szerkeszthető)</string>
+    <string name="drive_size_unknown">a méret letöltéskor derül ki</string>
+    <string name="drive_folder_default">Google Drive-mappa</string>
+    <string name="drive_folder_open">almappa – koppints a megnyitásához</string>
+    <string name="drive_folder_note">A nem videó- és hangfájlok ilyenkor is eredeti formában töltődnek le.</string>
+    <string name="drive_subfolder">Mentés a mappa nevével azonos almappába</string>
+    <string name="err_drive_access_t">A Drive-fájl nem érhető el</string>
+    <string name="err_drive_access_m">A fájl nincs nyilvánosan megosztva, a tulajdonos letiltotta a letöltését, vagy már törölték. Az alkalmazás csak olyan fájlt tölt le, amelynél a megosztás beállítása „Bárki, aki rendelkezik a linkkel”. Ha a fájl a tiéd, ezt a Google Drive-ban állíthatod be.</string>
+    <string name="err_drive_quota_t">A Google Drive most nem engedi a letöltést</string>
+    <string name="err_drive_quota_m">Ezt a fájlt rövid idő alatt túl sokan töltötték le, ezért a Google ideiglenesen korlátozza. Néhány óra múlva (legfeljebb egy nap) próbáld újra.</string>
+    <string name="err_drive_empty_t">Üres mappa</string>
+    <string name="err_drive_empty_m">Ebben a Google Drive-mappában nincs letölthető elem.</string>
+    <plurals name="drive_items">
+        <item quantity="one">%d elem</item>
+        <item quantity="other">%d elem</item>
+    </plurals>
+    <plurals name="action_download_items">
+        <item quantity="one">%d elem letöltése</item>
+        <item quantity="other">%d elem letöltése</item>
+    </plurals>
 </resources>

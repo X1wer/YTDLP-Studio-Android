@@ -29,6 +29,9 @@ interface is available in **English and Hungarian**.
 - **Trimming**: two-handle slider, time fields, chapter picker. Only the selected section is
   downloaded and subtitles are retimed. Fast or precise (re-encoding) cut.
 - **Playlists and channels**: list with selection and search, subfolder, numbering, gentle pace.
+- **Google Drive**: any file shared by link (PDF, ZIP, image, document, APK…) and whole folders, in
+  their original form; Google documents, spreadsheets and presentations as Word/Excel/PowerPoint or
+  PDF files. For videos you can pick a quality or get the original file.
 - **Download queue**: “Download now” or “Add to queue”; progress, speed, time left, cancel, retry,
   open, share; warnings and errors expand inline. Downloads continue in the background (shown in a
   notification).
@@ -63,6 +66,16 @@ Requires **Android 10** or newer. SHA-256 checksums are in the release's `…-SH
    quality.
 3. Optionally choose **audio tracks**, **subtitles** (*Choose subtitles*) and **Download only a clip**.
 4. **Download now** or **Add to queue**. Open (▶) or share the finished file on the **Downloads** tab.
+
+## Google Drive files
+
+Share or paste the Drive link of a file or folder, just like a video link. In a folder you can select
+the files you need; subfolders open with a tap.
+
+- Only files shared with **“Anyone with the link”** can be downloaded. The app does not handle
+  signing in and does not bypass sharing restrictions.
+- If the connection drops, the download continues where it stopped.
+- Google may temporarily (for up to about a day) limit files that many people download.
 
 ## Bot checks and “too many requests”
 

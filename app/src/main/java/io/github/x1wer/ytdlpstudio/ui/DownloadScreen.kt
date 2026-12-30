@@ -1,5 +1,7 @@
 package io.github.x1wer.ytdlpstudio.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -24,7 +27,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SystemUpdate
@@ -58,6 +63,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.x1wer.ytdlpstudio.R
 import io.github.x1wer.ytdlpstudio.Texts
+import io.github.x1wer.ytdlpstudio.core.DriveFileInfo
+import io.github.x1wer.ytdlpstudio.core.DriveKind
 import io.github.x1wer.ytdlpstudio.core.ErrorKind
 import io.github.x1wer.ytdlpstudio.core.Mode
 import io.github.x1wer.ytdlpstudio.core.PlaylistInfo
@@ -76,7 +83,10 @@ fun DownloadScreen(vm: MainViewModel) {
     val settings by vm.settings.collectAsState()
     val plForm by vm.playlist.collectAsState()
     val form by vm.form.collectAsState()
+    val fileFormat by vm.fileFormat.collectAsState()
+    val parents by vm.parents.collectAsState()
     val context = LocalContext.current
+    BackHandler(enabled = parents.isNotEmpty(), onBack = vm::closeFolder)
     val age = io.github.x1wer.ytdlpstudio.core.Versions.ageDays(update.installed)
 
     Column(Modifier.fillMaxSize().imePadding()) {
@@ -141,8 +151,9 @@ fun DownloadScreen(vm: MainViewModel) {
                 }
                 is AnalysisState.VideoReady -> videoItems(vm, state.info, form, settings.subLangs)
                 is AnalysisState.PlaylistReady -> playlistItems(vm, state.info, plForm, settings.subLangs)
+                is AnalysisState.FileReady -> item(key = "file") { DriveFileCard(state.info, fileFormat) { vm.fileFormat.value = it } }
             }
-            if (analysis is AnalysisState.VideoReady || analysis is AnalysisState.PlaylistReady) {
+            if (analysis is AnalysisState.VideoReady || analysis is AnalysisState.PlaylistReady || analysis is AnalysisState.FileReady) {
                 item(key = "location") {
                     val sub = if (analysis is AnalysisState.PlaylistReady && plForm.subfolder) "…" else ""
                     val tree = settings.saveTree.takeIf { it.isNotEmpty() }?.let { android.net.Uri.parse(it) }
@@ -162,12 +173,17 @@ fun DownloadScreen(vm: MainViewModel) {
             is AnalysisState.PlaylistReady -> {
                 val count = state.info.entries.count { it.available && it.index in plForm.selected }
                 ActionBar(
-                    primary = pluralStringResource(R.plurals.action_download_selected, count, count),
+                    primary = pluralStringResource(if (state.info.drive) R.plurals.action_download_items else R.plurals.action_download_selected, count, count),
                     enabled = count > 0,
                     onPrimary = { vm.downloadPlaylist(state.info, now = true) },
                     onSecondary = { vm.downloadPlaylist(state.info, now = false) },
                 )
             }
+            is AnalysisState.FileReady -> ActionBar(
+                primary = stringResource(R.string.action_download_now),
+                onPrimary = { vm.downloadFile(state.info, now = true) },
+                onSecondary = { vm.downloadFile(state.info, now = false) },
+            )
             else -> Unit
         }
     }
@@ -255,6 +271,50 @@ private fun ActionBar(primary: String, onPrimary: () -> Unit, onSecondary: () ->
     }
 }
 
+// -- Google Drive-fájl -------------------------------------------------------------------- //
+
+@Composable
+private fun DriveFileCard(info: DriveFileInfo, format: String, onFormat: (String) -> Unit) {
+    val ctx = LocalContext.current
+    SectionCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Description, contentDescription = null, modifier = Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(info.nameFor(format), style = MaterialTheme.typography.titleMedium)
+                val kind = when (info.kind) {
+                    DriveKind.DOCUMENT -> stringResource(R.string.drive_document)
+                    DriveKind.SPREADSHEET -> stringResource(R.string.drive_spreadsheet)
+                    DriveKind.PRESENTATION -> stringResource(R.string.drive_presentation)
+                    else -> "Google Drive"
+                }
+                val size = info.size?.let { TimeFmt.size(it.toDouble(), Texts.locale(ctx)) } ?: stringResource(R.string.drive_size_unknown)
+                Text("$kind · $size", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (info.kind.exports.size > 1) {
+            Dropdown(stringResource(R.string.label_format), format, info.kind.exports,
+                { if (it == "pdf") "PDF" else ctx.getString(R.string.drive_export_office, it.uppercase()) }, onFormat, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+/** Almappa a Drive-mappában: koppintásra a tartalma nyílik meg. */
+@Composable
+private fun FolderRow(title: String, onOpen: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onOpen).heightIn(min = 48.dp).padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.Folder, contentDescription = null, modifier = Modifier.padding(horizontal = 8.dp).size(24.dp),
+            tint = MaterialTheme.colorScheme.primary)
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.drive_folder_open), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
 // -- lejátszási lista --------------------------------------------------------------------- //
 
 private fun LazyListScope.playlistItems(vm: MainViewModel, info: PlaylistInfo, form: PlaylistForm, subLangs: String) {
@@ -263,22 +323,28 @@ private fun LazyListScope.playlistItems(vm: MainViewModel, info: PlaylistInfo, f
         val available = info.entries.count { it.available }
         SectionCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.VideoLibrary, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Icon(if (info.drive) Icons.Outlined.Folder else Icons.Outlined.VideoLibrary, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(info.title.ifEmpty { stringResource(R.string.playlist_default_name) }, style = MaterialTheme.typography.titleMedium)
-                    val meta = listOfNotNull(info.uploader.ifEmpty { null }, pluralStringResource(R.plurals.playlist_videos, info.entries.size, info.entries.size))
+                    Text(info.title.ifEmpty { stringResource(if (info.drive) R.string.drive_folder_default else R.string.playlist_default_name) }, style = MaterialTheme.typography.titleMedium)
+                    val meta = listOfNotNull(info.uploader.ifEmpty { null }, pluralStringResource(if (info.drive) R.plurals.drive_items else R.plurals.playlist_videos, info.entries.size, info.entries.size))
                     Text(meta.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            val modes = listOf(Mode.VIDEO, Mode.AUDIO)
+            val modes = listOfNotNull(Mode.FILE.takeIf { info.drive }, Mode.VIDEO, Mode.AUDIO)
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 modes.forEachIndexed { i, mode ->
                     SegmentedButton(
                         selected = form.mode == mode,
                         onClick = { vm.editPlaylist { it.copy(mode = mode) } },
                         shape = SegmentedButtonDefaults.itemShape(i, modes.size),
-                    ) { Text(stringResource(if (mode == Mode.VIDEO) R.string.mode_video else R.string.mode_audio)) }
+                    ) {
+                        Text(stringResource(when (mode) {
+                            Mode.FILE -> R.string.mode_file_short
+                            Mode.VIDEO -> R.string.mode_video
+                            else -> R.string.mode_audio
+                        }), maxLines = 1)
+                    }
                 }
             }
             if (form.mode == Mode.VIDEO) {
@@ -290,14 +356,18 @@ private fun LazyListScope.playlistItems(vm: MainViewModel, info: PlaylistInfo, f
                         { if (it == "best") ctx.getString(R.string.quality_best) else "${it}p" },
                         { v -> vm.editPlaylist { it.copy(quality = v) } }, Modifier.weight(1f))
                 }
-                SwitchRow(stringResource(R.string.playlist_subtitles, subLangs), form.subtitles, { v -> vm.editPlaylist { it.copy(subtitles = v) } })
-            } else {
+                if (!info.drive) SwitchRow(stringResource(R.string.playlist_subtitles, subLangs), form.subtitles, { v -> vm.editPlaylist { it.copy(subtitles = v) } })
+            } else if (form.mode == Mode.AUDIO) {
                 AudioFormatRow(form.audioFormat, form.audioQuality,
                     { v -> vm.editPlaylist { it.copy(audioFormat = v) } }, { v -> vm.editPlaylist { it.copy(audioQuality = v) } })
             }
-            SwitchRow(stringResource(R.string.playlist_subfolder), form.subfolder, { v -> vm.editPlaylist { it.copy(subfolder = v) } })
+            if (info.drive) {
+                Text(stringResource(if (form.mode == Mode.FILE) R.string.mode_file_hint else R.string.drive_folder_note),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            SwitchRow(stringResource(if (info.drive) R.string.drive_subfolder else R.string.playlist_subfolder), form.subfolder, { v -> vm.editPlaylist { it.copy(subfolder = v) } })
             SwitchRow(stringResource(R.string.playlist_numbering), form.numbering, { v -> vm.editPlaylist { it.copy(numbering = v) } })
-            Row(verticalAlignment = Alignment.Top) {
+            if (!info.drive) Row(verticalAlignment = Alignment.Top) {
                 Icon(Icons.Outlined.Info, contentDescription = null, modifier = Modifier.size(16.dp).padding(top = 2.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.width(6.dp))
@@ -325,13 +395,17 @@ private fun LazyListScope.playlistItems(vm: MainViewModel, info: PlaylistInfo, f
     val query = form.search.trim().lowercase()
     val visible = if (query.isEmpty()) info.entries else info.entries.filter { query in it.title.lowercase() }
     items(visible, key = { "pl-${it.index}-${it.videoId}" }) { entry ->
+        if (entry.folder) {
+            FolderRow(entry.title) { vm.openFolder(entry) }
+            return@items
+        }
         val detail = listOfNotNull(
             TimeFmt.duration(entry.duration),
             entry.uploader.ifEmpty { null },
             if (!entry.available) stringResource(R.string.playlist_unavailable) else null,
         ).joinToString(" · ")
         CheckRow(
-            title = "${entry.index}. ${entry.title}",
+            title = if (info.drive) entry.title else "${entry.index}. ${entry.title}",
             checked = entry.available && entry.index in form.selected,
             enabled = entry.available,
             detail = detail,

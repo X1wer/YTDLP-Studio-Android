@@ -23,7 +23,7 @@
     <string name="copied">Copied</string>
 
     <!-- Download screen -->
-    <string name="url_label">Video or playlist link</string>
+    <string name="url_label">Video, playlist or Drive file link</string>
     <string name="action_paste">Paste</string>
     <string name="action_clear">Clear</string>
     <string name="action_analyze">Analyze</string>
@@ -31,7 +31,7 @@
     <string name="clipboard_empty">The clipboard has no link.</string>
     <string name="engine_preparing">Preparing yt-dlp (first start only)…</string>
     <string name="analyzing">Analyzing…</string>
-    <string name="analyzing_detail">Fetching title, qualities, audio tracks and subtitles.</string>
+    <string name="analyzing_detail">Fetching the title and the available formats.</string>
     <string name="ytdlp_outdated_title">yt-dlp is %1$d days old</string>
     <string name="ytdlp_outdated_text">YouTube changes often, and an old yt-dlp may fail. Update it now?</string>
     <string name="action_update_ytdlp">Update yt-dlp</string>
@@ -319,4 +319,31 @@
     <string name="err_no_cues_m">The selected subtitles contain no text in the chosen section. Choose a longer section or download the subtitles of the whole video.</string>
     <string name="cooldown_title_site">Paused because of %1$s limits</string>
     <string name="cooldown_text_site">%1$s received too many requests from this network. Its downloads wait a while and then continue by themselves; other sites are not affected.</string>
+
+    <!-- Google Drive -->
+    <string name="mode_file_short">Original</string>
+    <string name="mode_file_hint">The uploaded file as it is, without conversion.</string>
+    <string name="drive_document">Google document</string>
+    <string name="drive_spreadsheet">Google spreadsheet</string>
+    <string name="drive_presentation">Google presentation</string>
+    <string name="drive_export_office">%1$s (editable)</string>
+    <string name="drive_size_unknown">size is known once it downloads</string>
+    <string name="drive_folder_default">Google Drive folder</string>
+    <string name="drive_folder_open">folder – tap to open</string>
+    <string name="drive_folder_note">Files that are not video or audio are still downloaded in their original form.</string>
+    <string name="drive_subfolder">Save into a folder with the same name</string>
+    <string name="err_drive_access_t">This Drive file is not accessible</string>
+    <string name="err_drive_access_m">The file is not shared publicly, its owner turned off downloading, or it was deleted. The app only downloads files shared with “Anyone with the link”. If the file is yours, you can set this in Google Drive.</string>
+    <string name="err_drive_quota_t">Google Drive is not allowing this download now</string>
+    <string name="err_drive_quota_m">Too many people downloaded this file recently, so Google is limiting it for a while. Try again in a few hours (a day at most).</string>
+    <string name="err_drive_empty_t">Empty folder</string>
+    <string name="err_drive_empty_m">This Google Drive folder has nothing to download.</string>
+    <plurals name="drive_items">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <plurals name="action_download_items">
+        <item quantity="one">Download %d item</item>
+        <item quantity="other">Download %d items</item>
+    </plurals>
 </resources>

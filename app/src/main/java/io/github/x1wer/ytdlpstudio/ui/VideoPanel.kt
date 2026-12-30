@@ -73,6 +73,7 @@ import kotlin.math.roundToInt
 fun LazyListScope.videoItems(vm: MainViewModel, info: VideoInfo, form: VideoForm, subLangs: String) {
     item(key = "v-header") { VideoHeader(vm, info) }
     item(key = "v-mode") { ModeCard(vm, info, form) }
+    if (form.mode == Mode.FILE) return
     if (info.audioTracks.size > 1 && form.mode != Mode.SUBTITLES) item(key = "v-audio") { AudioTracksCard(vm, info, form) }
     if (form.mode != Mode.AUDIO) item(key = "v-subs") { SubtitlesCard(vm, info, form, subLangs) }
     item(key = "v-trim") { TrimCard(vm, info, form) }
@@ -108,7 +109,12 @@ private fun VideoHeader(vm: MainViewModel, info: VideoInfo) {
 private fun ModeCard(vm: MainViewModel, info: VideoInfo, form: VideoForm) {
     val ctx = LocalContext.current
     SectionCard(title = stringResource(R.string.what_to_download)) {
-        val modes = listOf(Mode.VIDEO to R.string.mode_video, Mode.AUDIO to R.string.mode_audio, Mode.SUBTITLES to R.string.mode_subtitles)
+        val modes = buildList {
+            add(Mode.VIDEO to R.string.mode_video)
+            add(Mode.AUDIO to R.string.mode_audio)
+            if (!info.isDrive || info.subtitles.isNotEmpty()) add(Mode.SUBTITLES to R.string.mode_subtitles)
+            if (info.isDrive) add(Mode.FILE to R.string.mode_file_short)
+        }
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             modes.forEachIndexed { i, (mode, label) ->
                 SegmentedButton(
@@ -130,6 +136,8 @@ private fun ModeCard(vm: MainViewModel, info: VideoInfo, form: VideoForm) {
             }
             Mode.AUDIO -> AudioFormatRow(form.audioFormat, form.audioQuality,
                 { v -> vm.editForm { it.copy(audioFormat = v) } }, { v -> vm.editForm { it.copy(audioQuality = v) } })
+            Mode.FILE -> Text(stringResource(R.string.mode_file_hint), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
             Mode.SUBTITLES -> Text(
                 stringResource(if (info.subtitles.isEmpty()) R.string.subtitles_none_available else R.string.action_choose_subtitles),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,

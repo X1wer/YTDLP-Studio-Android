@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -58,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import io.github.x1wer.ytdlpstudio.R
 import io.github.x1wer.ytdlpstudio.Texts
 import io.github.x1wer.ytdlpstudio.core.ErrorKind
+import io.github.x1wer.ytdlpstudio.core.Mode
 import io.github.x1wer.ytdlpstudio.core.TimeFmt
 import io.github.x1wer.ytdlpstudio.engine.SavedFile
 import io.github.x1wer.ytdlpstudio.queue.Job
@@ -222,7 +224,8 @@ private fun JobActions(vm: MainViewModel, job: Job) {
                 }
                 JobStatus.DONE -> job.result?.files?.firstOrNull()?.let { file ->
                     IconButton(onClick = { openFile(ctx, file, vm) }) {
-                        Icon(Icons.Outlined.PlayArrow, contentDescription = stringResource(R.string.action_open))
+                        Icon(if (job.opts.mode == Mode.FILE) Icons.AutoMirrored.Outlined.OpenInNew else Icons.Outlined.PlayArrow,
+                            contentDescription = stringResource(R.string.action_open))
                     }
                     IconButton(onClick = { shareFiles(ctx, job.result.files) }) {
                         Icon(Icons.Outlined.Share, contentDescription = stringResource(R.string.action_share))

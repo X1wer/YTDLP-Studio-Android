@@ -101,6 +101,9 @@ object Texts {
         ErrorType.NO_CUES_IN_CLIP -> R.string.err_no_cues_t to R.string.err_no_cues_m
         ErrorType.ENGINE_UNAVAILABLE -> R.string.err_engine_t to R.string.err_engine_m
         ErrorType.SAVE_FAILED -> R.string.err_save_t to R.string.err_save_m
+        ErrorType.DRIVE_NO_ACCESS -> R.string.err_drive_access_t to R.string.err_drive_access_m
+        ErrorType.DRIVE_QUOTA -> R.string.err_drive_quota_t to R.string.err_drive_quota_m
+        ErrorType.DRIVE_EMPTY -> R.string.err_drive_empty_t to R.string.err_drive_empty_m
         ErrorType.UNKNOWN -> R.string.err_unknown_t to R.string.err_unknown_m
     }
 
@@ -201,6 +204,10 @@ object Texts {
             Mode.SUBTITLES -> {
                 parts += context.getString(R.string.mode_subtitles)
                 parts += opts.subtitleFormat.uppercase()
+            }
+            Mode.FILE -> {
+                parts += "Google Drive"
+                opts.fileFormat.ifEmpty { opts.title.substringAfterLast('.', "") }.takeIf { it.length in 1..5 }?.let { parts += it.uppercase() }
             }
         }
         if (opts.isClip) parts += "✂ " + TimeFmt.format(opts.start ?: 0.0) + "–" + (opts.end?.let { TimeFmt.format(it) } ?: "…")

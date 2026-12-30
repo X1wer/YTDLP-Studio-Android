@@ -110,6 +110,7 @@ data class VideoInfo(
     val infoJson: String = "",
     val infoExpires: Long = 0,
 ) {
+    val isDrive: Boolean get() = Drive.parse(url) != null
     val isYoutube: Boolean get() = extractor.lowercase().startsWith("youtube")
     val multiLanguageAudio: Boolean get() = audioTracks.count { it.language.isNotEmpty() } > 1
 
@@ -289,6 +290,8 @@ data class PlaylistEntry(
     val duration: Double?,
     val uploader: String = "",
     val available: Boolean = true,
+    /** Drive-almappa: nem letölthető elem, hanem megnyitható. */
+    val folder: Boolean = false,
 )
 
 data class PlaylistInfo(
@@ -296,6 +299,8 @@ data class PlaylistInfo(
     val title: String,
     val uploader: String,
     val entries: List<PlaylistEntry>,
+    /** Google Drive-mappa (nem lejátszási lista). */
+    val drive: Boolean = false,
 ) {
     companion object {
         private val UNAVAILABLE_TITLES = setOf("[Private video]", "[Deleted video]", "[Unavailable video]")

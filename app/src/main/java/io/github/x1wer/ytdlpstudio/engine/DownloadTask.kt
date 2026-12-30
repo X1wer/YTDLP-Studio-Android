@@ -2,6 +2,7 @@ package io.github.x1wer.ytdlpstudio.engine
 
 import io.github.x1wer.ytdlpstudio.core.Args
 import io.github.x1wer.ytdlpstudio.core.DownloadOptions
+import io.github.x1wer.ytdlpstudio.core.Drive
 import io.github.x1wer.ytdlpstudio.core.ErrorType
 import io.github.x1wer.ytdlpstudio.core.Errors
 import io.github.x1wer.ytdlpstudio.core.Finalize
@@ -78,7 +79,10 @@ class DownloadTask(
         try {
             emit(Progress(Stage.STARTING))
             var media = emptyList<File>()
-            if (opts.mode != Mode.SUBTITLES) {
+            if (opts.mode == Mode.FILE) {
+                media = listOf(downloadFile(work))
+                token.check()
+            } else if (opts.mode != Mode.SUBTITLES) {
                 media = try {
                     downloadMedia(paths, work)
                 } catch (e: EngineException) {
@@ -151,6 +155,18 @@ class DownloadTask(
             return DownloadResult(saved, warnings, details, saver.locationLabel(opts.subfolder))
         } finally {
             work.deleteRecursively()
+        }
+    }
+
+    // -- Google Drive-fájl ---------------------------------------------------------- //
+
+    private fun downloadFile(work: File): File {
+        val link = Drive.parse(opts.url) ?: throw EngineException(ErrorType.UNSUPPORTED_URL)
+        AppLog.i("Download: ${opts.title.ifEmpty { opts.url }}")
+        val target = DriveClient.resolve(link, token)
+        // A kész fájl a munkamappából másolódik a Letöltések közé: addig kétszer foglal helyet.
+        return DriveClient.download(target, opts.fileFormat, opts.filenamePrefix, work, if (saver.sameStorage) 2 else 1, token) {
+            emit(it, force = false)
         }
     }
 

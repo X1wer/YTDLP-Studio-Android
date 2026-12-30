@@ -1,5 +1,18 @@
 # Változásnapló / Changelog
 
+## 0.2.0 – 2026-12-30
+
+- **Google Drive-fájlok**: bármilyen, linkkel megosztott fájl letölthető (nem csak videó), eredeti
+  formában; a Google-dokumentumok, -táblázatok és -diasorok DOCX/XLSX/PPTX vagy PDF formátumban.
+- **Google Drive-mappák**: fájlonkénti kijelölés, keresés, megnyitható almappák, mentés a mappa
+  nevével azonos almappába.
+- Drive-videónál új „Eredeti” mód: a feltöltött fájl átalakítás nélkül. Ha a yt-dlp egy Drive-videót
+  nem tud megnyitni, az eredeti fájl akkor is letölthető.
+- Megszakadt kapcsolat után a Drive-fájl letöltése onnan folytatódik, ahol tartott; a kész fájl
+  mérete ellenőrzött. Érthető hibaüzenet nem megosztott fájlnál és a Google letöltési korlátjánál.
+- *Google Drive: any file shared by link, folders, and Google documents as Office or PDF files; an
+  “Original” mode for Drive videos; interrupted downloads resume.*
+
 ## 0.1.0 – 2026-11-09
 
 Az első Android-kiadás. / First Android release.

@@ -29,6 +29,9 @@ testvére: ugyanaz a tudás, érintőképernyőre tervezve. A felület **magyar 
   a feliratok időzítése is igazodik. Gyors vagy pontos (újrakódoló) vágás.
 - **Lejátszási listák és csatornák**: listanézet kijelöléssel és kereséssel, almappa, sorszámozás,
   kíméletes tempó.
+- **Google Drive**: bármilyen, linkkel megosztott fájl (PDF, ZIP, kép, dokumentum, APK…) és egész
+  mappa, eredeti formában; a Google-dokumentumok, -táblázatok és -diasorok Word/Excel/PowerPoint-
+  vagy PDF-fájlként. Videónál a minőségválasztás mellett az eredeti fájl is kérhető.
 - **Letöltési sor**: „Letöltés most” vagy „Sorba állítás”; haladás, sebesség, hátralévő idő,
   megszakítás, újrapróbálás, megnyitás, megosztás; a figyelmeztetések és hibák lenyithatók.
   A letöltés a háttérben is folytatódik (értesítés mutatja).
@@ -67,6 +70,16 @@ Követelmény: **Android 10** vagy újabb. Az APK-k SHA-256-összegei a kiadás
 3. Ha kell: **hangsávok**, **feliratok** (*Feliratok kiválasztása*), **Csak egy részlet letöltése**.
 4. **Letöltés most** vagy **Sorba állítás**. A kész fájlt a **Letöltések** fülön nyithatod meg (▶)
    vagy oszthatod meg.
+
+## Google Drive-fájlok
+
+Oszd meg vagy illeszd be a fájl vagy a mappa Drive-linkjét, ugyanúgy, mint egy videóét. Mappánál
+kijelölheted, melyik fájlok kellenek; az almappák koppintásra nyílnak meg.
+
+- Csak olyan fájl tölthető le, amelynél a megosztás beállítása **„Bárki, aki rendelkezik a linkkel”**.
+  Az alkalmazás nem kezel bejelentkezést, és nem kerüli meg a megosztási korlátozásokat.
+- Ha megszakad a kapcsolat, a letöltés onnan folytatódik, ahol tartott.
+- Sokak által letöltött fájlnál a Google átmenetileg (legfeljebb kb. egy napra) korlátozhatja a letöltést.
 
 ## Robotellenőrzés és „túl sok kérés”
 

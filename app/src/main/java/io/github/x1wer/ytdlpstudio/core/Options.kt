@@ -2,7 +2,12 @@ package io.github.x1wer.ytdlpstudio.core
 
 import java.io.File
 
-enum class Mode { VIDEO, AUDIO, SUBTITLES }
+enum class Mode {
+    VIDEO, AUDIO, SUBTITLES,
+
+    /** Google Drive: a fájl eredeti, változatlan formában. */
+    FILE,
+}
 
 object Choices {
     val CONTAINERS = listOf("mp4", "mkv", "webm")
@@ -48,6 +53,8 @@ data class DownloadOptions(
     val polite: Boolean = false,
     /** Almappa a mentési helyen belül (lejátszási lista neve). */
     val subfolder: String = "",
+    /** Google-dokumentum exportformátuma (pl. "docx", "pdf"); üres = az alapértelmezett. */
+    val fileFormat: String = "",
 ) {
     val isClip: Boolean get() = start != null || end != null
     val wantsSubtitles: Boolean get() = subtitles.isNotEmpty() || subLangs.isNotEmpty()
@@ -60,6 +67,7 @@ data class DownloadOptions(
         if (container !in Choices.CONTAINERS || videoCodec !in Choices.VIDEO_CODECS) bad()
         if (audioFormat !in Choices.AUDIO_FORMATS || audioQuality !in Choices.AUDIO_QUALITIES) bad()
         if (subtitleFormat !in Choices.SUBTITLE_FORMATS) bad()
+        if (mode == Mode.FILE && (Drive.parse(url) == null || !Regex("[a-z0-9]{0,8}").matches(fileFormat))) bad()
         if (quality != "best" && (quality.toIntOrNull() ?: 0) !in 100..8640) bad()
         start?.let { if (it < 0) throw ValidationException(ValidationError.START_NEGATIVE) }
         end?.let { if (it <= 0) throw ValidationException(ValidationError.END_NOT_POSITIVE) }

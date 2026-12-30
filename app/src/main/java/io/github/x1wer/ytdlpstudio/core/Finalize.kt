@@ -52,6 +52,8 @@ object Finalize {
         }
     }
 
+    const val UNKNOWN_MIME = "application/octet-stream"
+
     private val MIME = mapOf(
         "mp4" to "video/mp4", "m4v" to "video/mp4", "mkv" to "video/x-matroska", "webm" to "video/webm",
         "mov" to "video/quicktime", "mp3" to "audio/mpeg", "m4a" to "audio/mp4", "aac" to "audio/aac",
@@ -59,7 +61,7 @@ object Finalize {
         "srt" to "application/x-subrip", "vtt" to "text/vtt", "jpg" to "image/jpeg",
     )
 
-    fun mimeOf(name: String): String = MIME[ext(name).lowercase()] ?: "application/octet-stream"
+    fun mimeOf(name: String): String = MIME[ext(name).lowercase()] ?: UNKNOWN_MIME
 
     /** Mappanév lejátszási listához (minden rendszeren érvényes). */
     fun safeFolder(name: String, fallback: String, limit: Int = 120): String {
